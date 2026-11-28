@@ -89,6 +89,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import am.noz.caelum.core.i18n.LocalI18n
 import am.noz.caelum.core.i18n.tr
 import am.noz.caelum.core.model.AtProtoJson
@@ -449,6 +452,17 @@ fun CaelumRootApp(
         }
     }
 
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, session.hasSession, session.activation) {
+        if (!session.hasSession) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                container.sessionManager.refreshUnreadNotifications()
+                delay(30_000L)
+            }
+        }
+    }
+
     // Flush any compose intent queued while waiting for sign-in
     LaunchedEffect(session.hasSession, pendingComposeRequest, authOverlayMode) {
         val pending = pendingComposeRequest
@@ -721,7 +735,10 @@ fun CaelumRootApp(
 
             ModalNavigationDrawer(
                 drawerState = drawerState,
-                gesturesEnabled = currentStack.size == 1,
+                // Keep the close gesture active after navigating into a drawer
+                // destination. The selected section must not change how an open
+                // drawer responds to a left swipe.
+                gesturesEnabled = drawerState.isOpen || currentStack.size == 1,
                 scrimColor = drawerScrimColor,
                 drawerContent = {
                     CaelumDrawerContent(

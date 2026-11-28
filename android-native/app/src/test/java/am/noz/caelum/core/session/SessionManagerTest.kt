@@ -45,6 +45,40 @@ class SessionManagerTest {
     val tempFolder = TemporaryFolder()
 
     @Test
+    fun `a failed unread refresh preserves the last notification count`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val file = File(tempFolder.newFolder(), "unread.preferences_pb")
+        val prefs = PreferencesRepository(context, PreferenceDataStoreFactory.create(produceFile = { file }))
+        val manager = SessionManager(prefs, InMemoryTokenVault(), PostShadowStore(), scope = backgroundScope)
+        val unreadResponse = AtomicReference(MockResponse().setBody("""{"count":2}"""))
+
+        MockWebServer().use { server ->
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse = when (request.requestUrl?.encodedPath) {
+                    "/xrpc/app.bsky.notification.getUnreadCount" -> unreadResponse.get()
+                    "/xrpc/chat.bsky.convo.listConvos" -> MockResponse().setBody("""{"convos":[]}""")
+                    else -> MockResponse().setResponseCode(404)
+                }
+            }
+            val account = StoredAccount("did:plc:alice", "alice.example", server.url("/").toString().trimEnd('/'))
+            manager.initialize()
+            manager.registerNewAccount(account, SessionTokens("access", "refresh"))
+            manager.attachNetwork(IdentityResolver(OkHttpClient()), AtprotoApi(XrpcClient(sessionDelegate = manager)))
+
+            manager.refreshUnreadCounts()
+            assertEquals(2, manager.state.value.unreadNotificationsCount)
+
+            unreadResponse.set(MockResponse().setResponseCode(500))
+            manager.refreshUnreadCounts()
+            assertEquals(2, manager.state.value.unreadNotificationsCount)
+
+            unreadResponse.set(MockResponse().setBody("""{"count":0}"""))
+            manager.refreshUnreadCounts()
+            assertEquals(0, manager.state.value.unreadNotificationsCount)
+        }
+    }
+
+    @Test
     fun `cached subscriptions are requested before labeler services finish loading`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val file = File(tempFolder.newFolder(), "labelers.preferences_pb")

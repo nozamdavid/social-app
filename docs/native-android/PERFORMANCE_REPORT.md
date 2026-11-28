@@ -2,7 +2,22 @@
 
 ## Summary
 
-The recorded universal release artifacts were 126.93 MiB for React Native and 72.64 MiB for native, a 42.77% reduction. The historical emulator run sampled first display and memory without verifying equivalent app state. A comparable loaded-feed performance result is pending.
+The recorded universal release artifacts were 126.93 MiB for React Native and 72.64 MiB for native, a 42.77% reduction. The current upstream cold- and warm-start comparisons are complete below. A comparable loaded-feed performance result remains pending because the live feed fixture is not deterministic enough for the marker guard.
+
+## November 28, 2026 upstream startup comparison
+
+The benchmark target now points to the installed official Bluesky Android package (`xyz.blueskyweb.app`) and its `xyz.blueskyweb.app.MainActivity`. Three cold launches were measured on the same Android 15 emulator (`webslicer_android35`, API 35, x86_64) for the official app and the side-by-side native build (`am.noz.caelum.native`).
+
+| App | Runs (ms) | Median TTID | Difference |
+|---|---:|---:|---:|
+| Official Bluesky | `844.2`, `900.6`, `1,318.8` | **`900.6 ms`** | — |
+| Caelum Native | `243.3`, `437.0`, `1,015.5` | **`437.0 ms`** | **`51.5%` lower** |
+
+The result is a cold first-display comparison. A same-device warm-start run measured **73.1 ms** for official Bluesky and **48.6 ms** for Caelum Native, a **33.5% lower** native median. The content-aware feed-scroll run refused to score because the live personalized Discover feed changed between marker capture and benchmark setup. No scroll-performance conclusion is reported from that failed fixture validation.
+
+## Time to first post shown
+
+The benchmark now includes `timeToFirstPostNative` and `timeToFirstPostUpstream`. Each run force-stops the target, launches an optional feed deep link, and waits for a unique post phrase in the accessibility tree. The November 28 run timed out at 30 seconds for both apps because neither emulator could complete the live feed request. No TTFP value is reported from that run.
 
 ## Methodology & Test Environment
 

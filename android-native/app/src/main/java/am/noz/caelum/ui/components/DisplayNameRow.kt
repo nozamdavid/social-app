@@ -42,6 +42,7 @@ fun DisplayNameRow(
     nameStyle: TextStyle = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
     nameMaxLines: Int = 1,
     badgeSize: Dp = 14.dp,
+    timestampAtEnd: Boolean = false,
 ) {
     val palette = LocalAlfPalette.current
     val muted = palette.contrast600.toComposeColor()
@@ -54,7 +55,7 @@ fun DisplayNameRow(
     ) {
         // Reserve the timestamp first, then let the handle use what the name and badges leave.
         Row(
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f, fill = timestampAtEnd && !timestamp.isNullOrBlank()),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -100,7 +101,7 @@ fun DisplayNameRow(
 
         if (!timestamp.isNullOrBlank()) {
             Text(
-                text = "· $timestamp",
+                text = if (timestampAtEnd) timestamp else "· $timestamp",
                 style = MaterialTheme.typography.bodySmall,
                 color = muted,
                 maxLines = 1,

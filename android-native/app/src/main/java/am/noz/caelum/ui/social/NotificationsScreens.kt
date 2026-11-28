@@ -100,7 +100,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
-import java.time.Instant
 
 private enum class NotificationTab(
     val key: String,
@@ -268,7 +267,6 @@ fun NotificationsScreen(
         )
 
         try {
-            val requestedAt = Instant.now()
             var cursor = if (loadMore) current.cursor else null
             val existingItems = if (loadMore) current.items else emptyList()
             val existingIds = existingItems.mapTo(mutableSetOf(), NotificationItem::identity)
@@ -294,13 +292,15 @@ fun NotificationsScreen(
             states[tab] = NotificationsFeedState(items = items, postsByUri = posts, cursor = cursor, loadedOnce = true)
             persistNotificationsCache()
 
-            if (tab == NotificationTab.All && !loadMore && selectedTab == tab) {
+            if (!loadMore && selectedTab == tab) {
                 val newest = items.mapNotNull { TimeFormatter.parseInstantOrNull(it.indexedAt) }.maxOrNull()
-                val safeCutoff = requestedAt.minusSeconds(10)
-                val shownThrough = newest?.let { maxOf(it, safeCutoff) } ?: safeCutoff
-                runCatching {
-                    container.api.updateNotificationsSeen(shownThrough.toString())
-                    container.sessionManager.refreshUnreadCounts()
+                val alreadySeenThrough = TimeFormatter.parseInstantOrNull(responseSeenAt)
+                if (newest != null && (alreadySeenThrough == null || newest > alreadySeenThrough)) {
+                    runCatching {
+                        container.api.updateNotificationsSeen(newest.toString())
+                        seenAt = newest.toString()
+                        container.sessionManager.refreshUnreadNotifications()
+                    }
                 }
             }
         } catch (ex: CancellationException) {
@@ -312,7 +312,8 @@ fun NotificationsScreen(
 
     LaunchedEffect(selectedTab, session.currentDid) {
         persistNotificationsCache()
-        scope.launch { loadTab(selectedTab) }
+        val tab = selectedTab
+        scope.launch { loadTab(tab, refresh = states[tab]?.loadedOnce == true) }
     }
 
     val pageState = states[selectedTab] ?: NotificationsFeedState()

@@ -244,6 +244,7 @@ fun PostCard(
                         DisplayNameRow(
                             profile = post.author,
                             timestamp = LocalI18n.current.formatRelativeShort(createdAt),
+                            timestampAtEnd = true,
                             showHandle = true,
                             modifier = Modifier.weight(1f),
                         )

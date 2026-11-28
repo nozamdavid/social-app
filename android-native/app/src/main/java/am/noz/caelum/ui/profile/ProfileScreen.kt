@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -93,6 +94,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -129,6 +131,7 @@ import am.noz.caelum.core.storage.AppSettingsSnapshot
 import am.noz.caelum.core.storage.ModerationUserSettings
 import am.noz.caelum.ui.components.AvatarShape
 import am.noz.caelum.ui.components.CaelumAvatar
+import am.noz.caelum.ui.components.ComposePostButton
 import am.noz.caelum.ui.components.DisplayNameRow
 import am.noz.caelum.ui.components.LinkMismatchWarningDialog
 import am.noz.caelum.ui.components.LinkNavigationHelper
@@ -945,6 +948,8 @@ fun ProfileScreen(
         }
     }
 
+    val profileListBottomPadding = if (session.hasSession) 88.dp else 32.dp
+
     val profileOverflow: @Composable () -> Unit = {
         Box {
             ProfileActionIcon(
@@ -1095,7 +1100,7 @@ fun ProfileScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(start = 106.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                                 itemVerticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -1299,7 +1304,7 @@ fun ProfileScreen(
                                 Text(
                                     text = buildAnnotatedString {
                                         withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = palette.contrast1000.toComposeColor())) {
-                                            append(formatCompactCount(followersCount))
+                                            append(formatCompactCount(followersCount, i18n.locale, maximumFractionDigits = 1))
                                         }
                                         append(" ")
                                         withStyle(SpanStyle(color = palette.contrast600.toComposeColor())) {
@@ -1315,7 +1320,7 @@ fun ProfileScreen(
                                 Text(
                                     text = buildAnnotatedString {
                                         withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = palette.contrast1000.toComposeColor())) {
-                                            append(formatCompactCount(followsCount))
+                                            append(formatCompactCount(followsCount, i18n.locale, maximumFractionDigits = 1))
                                         }
                                         append(" ")
                                         withStyle(SpanStyle(color = palette.contrast600.toComposeColor())) {
@@ -1331,7 +1336,7 @@ fun ProfileScreen(
                                 Text(
                                     text = buildAnnotatedString {
                                         withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = palette.contrast1000.toComposeColor())) {
-                                            append(formatCompactCount(postsCount))
+                                            append(formatCompactCount(postsCount, i18n.locale, maximumFractionDigits = 1))
                                         }
                                         append(" ")
                                         withStyle(SpanStyle(color = palette.contrast600.toComposeColor())) {
@@ -1600,7 +1605,7 @@ fun ProfileScreen(
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(bottom = 32.dp),
+                                contentPadding = PaddingValues(bottom = profileListBottomPadding),
                             ) {
                                 item(key = "labeler_controls") {
                                     LabelerLabelsList(
@@ -1681,7 +1686,7 @@ fun ProfileScreen(
                                     LazyColumn(
                                         state = listState,
                                         modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(bottom = 48.dp),
+                                        contentPadding = PaddingValues(bottom = profileListBottomPadding),
                                     ) {
                                         itemsIndexed(tabState.feeds, key = { _, f -> f.uri }) { _, feed ->
                                             FeedGeneratorRow(
@@ -1709,7 +1714,7 @@ fun ProfileScreen(
                                     LazyColumn(
                                         state = listState,
                                         modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(bottom = 48.dp),
+                                        contentPadding = PaddingValues(bottom = profileListBottomPadding),
                                     ) {
                                         itemsIndexed(tabState.lists, key = { _, l -> l.uri }) { _, list ->
                                             ProfileListRow(
@@ -1734,7 +1739,7 @@ fun ProfileScreen(
                                     LazyColumn(
                                         state = listState,
                                         modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(bottom = 48.dp),
+                                        contentPadding = PaddingValues(bottom = profileListBottomPadding),
                                     ) {
                                         itemsIndexed(tabState.starterPacks, key = { _, p -> p.uri }) { _, pack ->
                                             StarterPackRow(
@@ -1770,7 +1775,7 @@ fun ProfileScreen(
                                     LazyColumn(
                                         state = listState,
                                         modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(bottom = 48.dp),
+                                        contentPadding = PaddingValues(bottom = profileListBottomPadding),
                                     ) {
                                         itemsIndexed(
                                             items = filteredFeed,
@@ -1834,6 +1839,18 @@ fun ProfileScreen(
             }
         }
 
+        if (session.hasSession) {
+            ComposePostButton(
+                disableHaptics = settings.disableHaptics,
+                onClick = { onOpenComposer(null, null) },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(end = 16.dp, bottom = 16.dp)
+                    .testTag("profile_compose_fab"),
+            )
+        }
+
         // Pinned Top App Bar Overlay (transparent over banner -> solid when collapsed)
         val topBarBgAlpha = collapseProgress
         val pillBgAlpha = (1f - collapseProgress) * 0.48f
@@ -1845,7 +1862,7 @@ fun ProfileScreen(
                 .background(palette.contrast0.toComposeColor().copy(alpha = topBarBgAlpha))
                 .statusBarsPadding()
                 .height(56.dp)
-                .padding(horizontal = 12.dp),
+                .padding(start = 6.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -1853,26 +1870,34 @@ fun ProfileScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f),
             ) {
-                IconButton(
-                    onClick = { onBack?.invoke() ?: onOpenDrawer() },
+                Box(
                     modifier = Modifier
                         .offset(y = (-12.5f * (1f - collapseProgress)).dp)
-                        .size(31.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = pillBgAlpha)),
+                        .clickable(
+                            role = Role.Button,
+                            onClick = { onBack?.invoke() ?: onOpenDrawer() },
+                        ),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = if (onBack != null) ShellIcons.Back else Icons.Filled.Menu,
-                        contentDescription = if (onBack != null) tr("Back") else tr("Menu"),
-                        tint = iconTint,
-                        modifier = Modifier
-                            .size(22.dp)
-                            .graphicsLayer { scaleX = if (onBack != null && mirrorBackArrow) -1f else 1f },
-                    )
+                    Box(
+                        Modifier.size(32.dp).background(Color.Black.copy(alpha = pillBgAlpha), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (onBack != null) ShellIcons.Back else ShellIcons.Menu,
+                            contentDescription = if (onBack != null) tr("Back") else tr("Menu"),
+                            tint = iconTint,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .graphicsLayer { scaleX = if (onBack != null && mirrorBackArrow) -1f else 1f },
+                        )
+                    }
                 }
 
                 if (collapseProgress > 0.35f) {
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(4.dp))
                     Column(
                         modifier = Modifier
                             .weight(1f)

@@ -20,9 +20,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -63,6 +60,7 @@ import am.noz.caelum.core.moderation.ModerationEngine
 import am.noz.caelum.core.session.ScreenStateCache
 import am.noz.caelum.ui.components.CaelumLogoMark
 import am.noz.caelum.ui.components.ComposePostButton
+import am.noz.caelum.ui.components.ShellIcons
 import am.noz.caelum.ui.components.LocalAppContainer
 import am.noz.caelum.ui.components.LocalScreenStateCache
 import am.noz.caelum.ui.components.rememberAccountCoroutineScope
@@ -232,7 +230,9 @@ fun HomeFeedScreen(
         }
     }
     val tabs = remember(session.hasSession, pinnedFeeds, session.feedGenerators, session.listViews, resolvedTitles.toMap(), isHydrated, defaultTabs) {
-        if (!session.hasSession || pinnedFeeds.isEmpty()) {
+        if (session.hasSession && !isHydrated) {
+            emptyList()
+        } else if (!session.hasSession || pinnedFeeds.isEmpty()) {
             defaultTabs
         } else {
             val filteredPinned = if (!isHydrated) {
@@ -287,10 +287,21 @@ fun HomeFeedScreen(
         initialPage = screenCache.homeSelectedTabIndex.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)),
         pageCount = { tabs.size.coerceAtLeast(1) },
     )
+    var pagerInitialized by remember(session.currentDid) { mutableStateOf(false) }
     val listStates = remember { HashMap<String, LazyListState>() }
 
-    LaunchedEffect(pagerState.currentPage) {
-        screenCache.homeSelectedTabIndex = pagerState.currentPage
+    LaunchedEffect(tabs.size, session.currentDid) {
+        if (tabs.isNotEmpty() && !pagerInitialized) {
+            val initialPage = screenCache.homeSelectedTabIndex.coerceIn(0, tabs.lastIndex)
+            pagerState.scrollToPage(initialPage)
+            pagerInitialized = true
+        }
+    }
+
+    LaunchedEffect(pagerState.currentPage, pagerInitialized) {
+        if (pagerInitialized) {
+            screenCache.homeSelectedTabIndex = pagerState.currentPage.coerceIn(0, tabs.lastIndex.coerceAtLeast(0))
+        }
     }
 
     val unableToLoadFeedText = tr("Unable to load feed")
@@ -368,13 +379,14 @@ fun HomeFeedScreen(
         topBar = {
             Column(modifier = Modifier.background(palette.contrast0.toComposeColor())) {
                 TopAppBar(
+                    expandedHeight = 48.dp,
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.contrast0.toComposeColor()),
                     navigationIcon = {
                         IconButton(
                             onClick = onOpenDrawer,
                             modifier = Modifier.testTag("home_drawer_button"),
                         ) {
-                            Icon(Icons.Filled.Menu, contentDescription = tr("Open drawer menu"))
+                            Icon(ShellIcons.Menu, contentDescription = tr("Open drawer menu"))
                         }
                     },
                     title = {
@@ -384,12 +396,12 @@ fun HomeFeedScreen(
                                 .clickable(onClickLabel = tr("Load new posts"), onClick = ::resetCurrentFeed),
                             contentAlignment = Alignment.Center,
                         ) {
-                            CaelumLogoMark(size = 28.dp)
+                            CaelumLogoMark(size = 30.dp)
                         }
                     },
                     actions = {
                         IconButton(onClick = { onNavigate(AppRoute.Feeds) }) {
-                            Icon(Icons.Filled.Tag, contentDescription = tr("Browse Feeds"))
+                            Icon(ShellIcons.Hashtag, contentDescription = tr("Browse Feeds"))
                         }
                     },
                 )
@@ -397,6 +409,7 @@ fun HomeFeedScreen(
                 if (tabs.isNotEmpty()) {
                     SecondaryScrollableTabRow(
                         selectedTabIndex = pagerState.currentPage.coerceIn(0, tabs.lastIndex),
+                        modifier = Modifier.height(48.dp),
                         containerColor = palette.contrast0.toComposeColor(),
                         contentColor = palette.contrast1000.toComposeColor(),
                         edgePadding = 12.dp,
@@ -429,7 +442,16 @@ fun HomeFeedScreen(
         },
         containerColor = palette.contrast0.toComposeColor(),
     ) { padding ->
-        HorizontalPager(
+        if (session.hasSession && !isHydrated) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+        } else HorizontalPager(
             state = pagerState,
             modifier = Modifier
                 .fillMaxSize()

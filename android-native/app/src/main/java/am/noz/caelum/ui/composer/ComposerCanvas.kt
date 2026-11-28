@@ -390,39 +390,44 @@ internal fun ComposerToolbar(
         ToolbarIcon(composerGalleryIcon, tr("Add media to post"), enabled && canPickMedia, onGallery)
         ToolbarIcon(composerCameraIcon, tr("Camera"), enabled && canPickMedia, onCamera)
         ToolbarIcon(composerGifIcon, tr("Select GIF"), enabled && canPickGif, onGif)
-        Spacer(Modifier.weight(1f))
-        if (canAddPost) ToolbarIcon(Icons.Filled.Add, tr("Add another post to thread"), enabled, onAddPost)
-        TextButton(
-            enabled = enabled,
-            onClick = onLanguage,
-            modifier = Modifier.weight(2f, fill = false).semantics { contentDescription = languageLabel },
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                Locale.forLanguageTag(language).getDisplayLanguage(i18n.locale).ifBlank { language },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        val remaining = 300 - count
-        Text(
-            text = NumberFormat.getIntegerInstance(i18n.locale).format(remaining),
-            modifier = Modifier.padding(start = 4.dp, end = 8.dp),
-            color = if (remaining < 0) palette.negative500.toComposeColor() else palette.contrast1000.toComposeColor(),
-            style = MaterialTheme.typography.labelMedium,
-        )
-        val track = palette.contrast200.toComposeColor()
-        val fill = if (remaining < 0) palette.negative500.toComposeColor() else palette.primary500.toComposeColor()
-        Canvas(Modifier.size(29.dp)) {
-            val stroke = 1.dp.toPx()
-            drawCircle(track, radius = (size.minDimension - stroke) / 2, style = Stroke(stroke))
-            if (count > 0) {
-                drawArc(
-                    color = fill,
-                    startAngle = -90f,
-                    sweepAngle = count.coerceAtMost(300) * 360f / 300f,
-                    useCenter = false,
-                    style = Stroke(stroke),
+            if (canAddPost) ToolbarIcon(Icons.Filled.Add, tr("Add another post to thread"), enabled, onAddPost)
+            TextButton(
+                enabled = enabled,
+                onClick = onLanguage,
+                modifier = Modifier.weight(1f, fill = false).semantics { contentDescription = languageLabel },
+            ) {
+                Text(
+                    Locale.forLanguageTag(language).getDisplayLanguage(i18n.locale).ifBlank { language },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
+            }
+            val remaining = 300 - count
+            Text(
+                text = NumberFormat.getIntegerInstance(i18n.locale).format(remaining),
+                modifier = Modifier.padding(start = 4.dp, end = 8.dp),
+                color = if (remaining < 0) palette.negative500.toComposeColor() else palette.contrast1000.toComposeColor(),
+                style = MaterialTheme.typography.labelMedium,
+            )
+            val track = palette.contrast200.toComposeColor()
+            val fill = if (remaining < 0) palette.negative500.toComposeColor() else palette.primary500.toComposeColor()
+            Canvas(Modifier.size(29.dp)) {
+                val stroke = 1.dp.toPx()
+                drawCircle(track, radius = (size.minDimension - stroke) / 2, style = Stroke(stroke))
+                if (count > 0) {
+                    drawArc(
+                        color = fill,
+                        startAngle = -90f,
+                        sweepAngle = count.coerceAtMost(300) * 360f / 300f,
+                        useCenter = false,
+                        style = Stroke(stroke),
+                    )
+                }
             }
         }
     }

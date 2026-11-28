@@ -2,6 +2,19 @@
 
 November 18, 2026. Both Android apps ran signed in on the same 1080 × 2400 emulator at 420 dpi. The reference was the [official Bluesky 1.136.0 Android release](https://github.com/bluesky-social/social-app/releases/tag/1.136.0), package `xyz.blueskyweb.app`. Caelum was `am.noz.caelum.native`. Both used a dark appearance. The screenshots below are full, unscaled device captures. Measurements in the implementation notes are logical layout units at the default type scale. Source checks use the [upstream revision imported by the fork](https://github.com/bluesky-social/social-app/tree/44a037a63575c800955eeb9e0a1024e7b2e4c063), which is newer than the reference APK.
 
+## November 26 follow-up
+
+Reviewed the saved matches for the custom feed, root thread, nested reply, profile, Explore, and reply composer against the current native code and upstream Android layouts. The two emulator sessions were occupied during the follow-up, so the images below show the earlier build.
+
+| Area | Change in this pass |
+|---|---|
+| Link previews | Use the 1200:630 thumbnail crop across available widths. Put the title and description above a separated site footer. Keep up to four description lines when there is no thumbnail. |
+| Post and quote headers | Align the date at the trailing edge in the Android layout. Keep room for the date when a name or handle ellipsizes. |
+| Profiles | Use a smaller visible back control with a 48 dp tap target. Show the compose button on signed-in profiles and reserve enough scroll space to reach the last item behind it. Keep one decimal of precision in localized profile counts. |
+| Home | Set the top bar to 52 dp before the status bar inset. Use the upstream drawer and Feeds glyphs with the Caelum mark. |
+
+The saved Explore and composer captures are close in overall layout. Fresh visual checks are still needed for the adjusted screens, the drawer, notifications, chat, settings, and large text or tablet layouts.
+
 ## After the fixes
 
 | Screen | Official Bluesky | Updated Caelum |

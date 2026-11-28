@@ -28,7 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-private val ProfileActionHeight = 36.dp
+private val ProfileActionHeight = 34.dp
 private val ProfileActionTouchSize = 48.dp
 
 @Composable
@@ -49,7 +49,7 @@ internal fun ProfileActionButton(
             modifier = Modifier
                 .defaultMinSize(minWidth = ProfileActionHeight, minHeight = ProfileActionHeight)
                 .background(background.copy(alpha = opacity), CircleShape)
-                .padding(horizontal = 14.dp, vertical = 4.dp),
+                .padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
         ) {

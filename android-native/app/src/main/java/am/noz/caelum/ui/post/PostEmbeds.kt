@@ -31,13 +31,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -81,6 +81,7 @@ import am.noz.caelum.core.moderation.ModerationUI
 import am.noz.caelum.ui.components.AvatarShape
 import am.noz.caelum.ui.components.CaelumAvatar
 import am.noz.caelum.ui.components.DisplayNameRow
+import am.noz.caelum.ui.components.ShellIcons
 import am.noz.caelum.ui.components.LocalAppContainer
 import am.noz.caelum.ui.navigation.AppRoute
 import am.noz.caelum.ui.theme.LocalAlfPalette
@@ -326,61 +327,78 @@ private fun PostImagesEmbed(
         }
     }
 
-    when (images.size) {
-        1 -> {
-            val item = images[0]
-            val ratio = (item.aspectRatio ?: 1f).coerceAtLeast(if (expanded) 0.25f else 0.5f)
-            // Feed portraits fit inside a 9:16 box. The opened post uses the full column.
-            val widthFraction = if (expanded) 1f else (ratio * 16f / 9f).coerceAtMost(1f)
-            ImageTile(
-                item = item,
-                index = 0,
+    Box {
+        when (images.size) {
+            1 -> {
+                val item = images[0]
+                val ratio = (item.aspectRatio ?: 1f).coerceAtLeast(if (expanded) 0.25f else 0.5f)
+                // Feed portraits fit inside a 9:16 box. The opened post uses the full column.
+                val widthFraction = if (expanded) 1f else (ratio * 16f / 9f).coerceAtMost(1f)
+                ImageTile(
+                    item = item,
+                    index = 0,
+                    modifier = Modifier
+                        .fillMaxWidth(widthFraction)
+                        .aspectRatio(ratio),
+                    contentScale = if (item.aspectRatio == null) ContentScale.Fit else ContentScale.Crop,
+                )
+            }
+            2 -> {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ImageTile(images[0], 0, Modifier.weight(1f).aspectRatio(1f))
+                    ImageTile(images[1], 1, Modifier.weight(1f).aspectRatio(1f))
+                }
+            }
+            3 -> {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ImageTile(images[0], 0, Modifier.weight(1f).aspectRatio(1f))
+                    Column(modifier = Modifier.weight(1f).aspectRatio(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        ImageTile(images[1], 1, Modifier.weight(1f).fillMaxWidth())
+                        ImageTile(images[2], 2, Modifier.weight(1f).fillMaxWidth())
+                    }
+                }
+            }
+            4 -> {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        ImageTile(images[0], 0, Modifier.weight(1f).aspectRatio(1.5f))
+                        ImageTile(images[1], 1, Modifier.weight(1f).aspectRatio(1.5f))
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        ImageTile(images[2], 2, Modifier.weight(1f).aspectRatio(1.5f))
+                        ImageTile(images[3], 3, Modifier.weight(1f).aspectRatio(1.5f))
+                    }
+                }
+            }
+            else -> {
+                // Caelum/Bluesky 5-10 multi-image horizontal strip
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    itemsIndexed(images) { index, item ->
+                        ImageTile(
+                            item = item,
+                            index = index,
+                            modifier = Modifier
+                                .width(200.dp)
+                                .height(220.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        if (images.size > 1) {
+            Text(
+                text = "1/${images.size}",
+                color = palette.contrast900.toComposeColor(),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
                 modifier = Modifier
-                    .fillMaxWidth(widthFraction)
-                    .aspectRatio(ratio),
-                contentScale = if (item.aspectRatio == null) ContentScale.Fit else ContentScale.Crop,
+                    .align(Alignment.TopStart)
+                    .padding(8.dp)
+                    .clip(CircleShape)
+                    .background(palette.contrast100.toComposeColor().copy(alpha = 0.92f))
+                    .padding(horizontal = 9.dp, vertical = 4.dp),
             )
-        }
-        2 -> {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                ImageTile(images[0], 0, Modifier.weight(1f).aspectRatio(1f))
-                ImageTile(images[1], 1, Modifier.weight(1f).aspectRatio(1f))
-            }
-        }
-        3 -> {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                ImageTile(images[0], 0, Modifier.weight(1f).aspectRatio(1f))
-                Column(modifier = Modifier.weight(1f).aspectRatio(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ImageTile(images[1], 1, Modifier.weight(1f).fillMaxWidth())
-                    ImageTile(images[2], 2, Modifier.weight(1f).fillMaxWidth())
-                }
-            }
-        }
-        4 -> {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ImageTile(images[0], 0, Modifier.weight(1f).aspectRatio(1.5f))
-                    ImageTile(images[1], 1, Modifier.weight(1f).aspectRatio(1.5f))
-                }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ImageTile(images[2], 2, Modifier.weight(1f).aspectRatio(1.5f))
-                    ImageTile(images[3], 3, Modifier.weight(1f).aspectRatio(1.5f))
-                }
-            }
-        }
-        else -> {
-            // Caelum/Bluesky 5-10 multi-image horizontal strip
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                itemsIndexed(images) { index, item ->
-                    ImageTile(
-                        item = item,
-                        index = index,
-                        modifier = Modifier
-                            .width(200.dp)
-                            .height(220.dp),
-                    )
-                }
-            }
         }
     }
 
@@ -552,54 +570,68 @@ private fun PostExternalEmbed(
     }
 
     val palette = LocalAlfPalette.current
-    val domain = remember(uri) { runCatching { URI(uri).host?.removePrefix("www.") }.getOrNull().orEmpty() }
+    val domain = remember(uri) { runCatching { URI(uri).host?.removePrefix("www.") }.getOrNull() }
+    val cardShape = RoundedCornerShape(8.dp)
+    val borderColor = palette.contrast100.toComposeColor()
+    val hasThumbnail = !thumb.isNullOrBlank()
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(palette.contrast25.toComposeColor())
-            .border(1.dp, palette.contrast100.toComposeColor(), RoundedCornerShape(12.dp))
-            .clickable { onOpenExternalLink(uri) },
+            .clip(cardShape)
+            .border(1.dp, borderColor, cardShape)
+            .clickable(role = Role.Button) { onOpenExternalLink(uri) },
     ) {
-        if (!thumb.isNullOrBlank()) {
+        if (hasThumbnail) {
             AsyncImage(
                 model = thumb,
-                contentDescription = title,
+                contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(170.dp),
+                modifier = Modifier.fillMaxWidth().aspectRatio(1200f / 630f),
             )
+            HorizontalDivider(color = borderColor)
         }
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Filled.Link, contentDescription = null, modifier = Modifier.size(13.dp), tint = palette.contrast500.toComposeColor())
-                Text(
-                    text = domain,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.contrast600.toComposeColor(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (title.isNotBlank()) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = palette.contrast1000.toComposeColor(),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+
+        Column(
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = title.ifBlank { uri },
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.contrast1000.toComposeColor(),
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (desc.isNotBlank()) {
                 Text(
                     text = desc,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.contrast700.toComposeColor(),
-                    maxLines = 2,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.contrast900.toComposeColor(),
+                    maxLines = if (hasThumbnail) 2 else 4,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            if (!domain.isNullOrBlank()) {
+                HorizontalDivider(Modifier.padding(top = 1.dp), color = borderColor)
+                Row(
+                    modifier = Modifier.padding(top = 3.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    val muted = palette.contrast700.toComposeColor()
+                    Icon(ShellIcons.Globe, contentDescription = null, modifier = Modifier.size(13.dp), tint = muted)
+                    Text(
+                        text = domain,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else {
+                Spacer(Modifier.height(5.dp))
             }
         }
     }
@@ -814,6 +846,7 @@ fun QuotedRecordCard(
                         DisplayNameRow(
                             profile = if (nameUi.blur) author.copy(displayName = null) else author,
                             timestamp = LocalI18n.current.formatRelativeShort(quote.indexedAt),
+                            timestampAtEnd = true,
                             showHandle = !nameUi.blur && !author.displayName.isNullOrBlank(),
                             badgeSize = 12.dp,
                         )

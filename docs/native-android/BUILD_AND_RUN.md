@@ -24,6 +24,8 @@ cd android-native
 
 ## 2. Building & Installing APKs
 
+The Android project caps Gradle at two workers and disables parallel project execution in [`gradle.properties`](../../android-native/gradle.properties). This keeps release and benchmark builds from consuming all CPU cores on shared development servers.
+
 ### Default Upgrade-Compatible Build (`am.noz.caelum`)
 
 By default, `:app` builds with the exact production package identity and SDK bounds of the React Native Caelum app so it installs directly as an in-place upgrade:
@@ -109,7 +111,7 @@ To target a specific package ID explicitly, pass `-Pandroid.testInstrumentationR
 
 ### Side-by-Side A/B Macrobenchmark
 
-[`StartupAndScrollBenchmark`](../../android-native/benchmark/src/main/java/am/noz/caelum/benchmark/StartupAndScrollBenchmark.kt) measures cold and warm first display and loaded-feed frame timing for React Native (`am.noz.caelum`) and native Compose (`am.noz.caelum.native`).
+[`StartupAndScrollBenchmark`](../../android-native/benchmark/src/main/java/am/noz/caelum/benchmark/StartupAndScrollBenchmark.kt) measures cold and warm first display and loaded-feed frame timing for the installed upstream Bluesky app (`xyz.blueskyweb.app`) and native Compose (`am.noz.caelum.native`).
 
 Use a dedicated benchmark device with both release builds, matching session state and display settings. For feed timing, choose a public custom feed that serves the same ordered posts, media, and pagination to both builds for the duration of the run. Use an existing stable feed or a fixed fixture. Confirm that the first unique plain-text post is visible on load and that a later unique plain-text post outside the starting viewport becomes visible after a center swipe up in both clients. Keep the same feed and marker texts across both cases. Live or personalized feeds qualify only when their content and ordering can be held constant.
 
@@ -121,6 +123,18 @@ Use a dedicated benchmark device with both release builds, matching session stat
 ```
 
 Provide a canonical `https://bsky.app/profile/<did-or-handle>/feed/<rkey>` URL and a unique visible phrase from each of the two posts as the three variables. Setup waits for the first post to load outside frame collection. Each iteration starts a new process outside frame collection. The measured block validates the forward swipe, and a missing marker fails the run. Compare traces from successful runs on the same physical device with the same compilation mode. The benchmark suppresses AndroidX's emulator warning so the harness can also be exercised on an emulator.
+
+For time to first post shown, run the guarded UI-marker benchmark with a stable post phrase and optional deep link:
+
+```bash
+adb -s <device> shell am instrument -r -w \
+  -e ttfpUrl "https://bsky.app/profile/<handle>/feed/<rkey>" \
+  -e ttfpMarker "<unique post phrase>" \
+  -e class am.noz.caelum.benchmark.StartupAndScrollBenchmark#timeToFirstPostNative \
+  am.noz.caelum.benchmark/androidx.test.runner.AndroidJUnitRunner
+```
+
+The test force-stops the target, launches the route, and waits for the marker through accessibility. A changing feed or failed request causes the run to fail instead of turning a timeout into a TTFP number.
 
 ---
 

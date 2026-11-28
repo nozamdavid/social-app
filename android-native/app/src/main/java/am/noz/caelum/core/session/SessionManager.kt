@@ -31,6 +31,7 @@ import am.noz.caelum.core.storage.LegacyRnMigrationManager
 import am.noz.caelum.core.storage.ModerationUserSettings
 import am.noz.caelum.core.storage.PreferencesRepository
 import am.noz.caelum.core.storage.TokenVault
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -101,6 +102,7 @@ class SessionManager(
     private data class ActiveSession(val did: String, val activation: Long)
 
     private val sessionMutex = Mutex()
+    private val unreadNotificationsMutex = Mutex()
     private var nextCredentialGeneration = 0L
     private val activeTokenCache = ConcurrentHashMap<String, Credentials>()
 
@@ -383,15 +385,36 @@ class SessionManager(
         }
     }
 
+    suspend fun refreshUnreadNotifications() = withCurrentSession { session ->
+        if (!::api.isInitialized) return@withCurrentSession
+        unreadNotificationsMutex.withLock {
+            if (_state.value.activeSession() != session) return@withLock
+            val count = try {
+                api.getUnreadNotificationsCount()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                return@withLock
+            }
+            commitIfActive(session) {
+                _state.update { it.copy(unreadNotificationsCount = count) }
+            }
+        }
+    }
+
     suspend fun refreshUnreadCounts() = withCurrentSession { session ->
         if (!::api.isInitialized) return@withCurrentSession
-        val notifUnread = runCatching { api.getUnreadNotificationsCount() }.getOrDefault(0)
-        val chatUnread = runCatching {
-            api.listConvos(status = "accepted").convos.sumOf { it.unreadCount }
-        }.getOrDefault(0)
-        commitIfActive(session) {
-            _state.update {
-                it.copy(unreadNotificationsCount = notifUnread, unreadChatCount = chatUnread)
+        coroutineScope {
+            launch { refreshUnreadNotifications() }
+            val chatUnread = try {
+                api.listConvos(status = "accepted").convos.sumOf { it.unreadCount }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                return@coroutineScope
+            }
+            commitIfActive(session) {
+                _state.update { it.copy(unreadChatCount = chatUnread) }
             }
         }
     }
@@ -673,6 +696,7 @@ class SessionManager(
         if (!::api.isInitialized) return
         scope.launch(boundSession(session)) {
             runCatching { ensureResolvedPdsUrl(session) }
+            runCatching { _state.value.fcmToken?.let { pushGatewayManager?.registerToken(it) } }
             runCatching { hydrateProfile(session) }
             runCatching { syncPreferencesFromServer(session.did) }
             runCatching { refreshUnreadCounts() }

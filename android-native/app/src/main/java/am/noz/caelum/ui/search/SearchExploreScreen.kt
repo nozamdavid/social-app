@@ -787,7 +787,6 @@ fun SearchExploreScreen(
                         }
                     }
                 }
-                HorizontalDivider(color = palette.contrast100.toComposeColor(), thickness = 0.5.dp)
             }
         },
         containerColor = palette.contrast0.toComposeColor(),

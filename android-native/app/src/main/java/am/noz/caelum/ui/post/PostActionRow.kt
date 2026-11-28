@@ -409,16 +409,19 @@ internal fun PostMenuAction(
 
 private val compactCountFormatter = ThreadLocal<Pair<Locale, CompactDecimalFormat>>()
 
-fun formatCompactCount(count: Int, locale: Locale = Locale.getDefault()): String {
+fun formatCompactCount(
+    count: Int,
+    locale: Locale = Locale.getDefault(),
+    maximumFractionDigits: Int = if (count >= 10_000) 0 else 1,
+): String {
     val formatter = compactCountFormatter.get()?.takeIf { it.first == locale }?.second
         ?: CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT).apply {
             setSignificantDigitsUsed(false)
             roundingMode = ROUND_DOWN
             compactCountFormatter.set(locale to this)
         }
-    val fractionDigits = if (count >= 10_000) 0 else 1
-    if (formatter.maximumFractionDigits != fractionDigits) {
-        formatter.maximumFractionDigits = fractionDigits
+    if (formatter.maximumFractionDigits != maximumFractionDigits) {
+        formatter.maximumFractionDigits = maximumFractionDigits
     }
     return formatter.format(count)
 }
