@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.Gavel
@@ -485,6 +486,7 @@ fun AutomationLabelSettingsScreen(
 ) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
+    val palette = LocalAlfPalette.current
     val settings by container.preferences.settingsFlow.collectAsState(initial = AppSettingsSnapshot())
     val sessionState by container.sessionManager.state.collectAsState()
     val haptics = rememberHaptics(settings.disableHaptics)
@@ -725,6 +727,22 @@ fun AboutSettingsScreen(
                     icon = Icons.Filled.Description,
                     onClick = { onNavigate(AppRoute.CopyrightPolicy) },
                 )
+                if (BuildConfig.LEGAL_DELETION_URL.isNotBlank()) {
+                    SettingsListItem(
+                        title = "Account deletion",
+                        subtitle = "Open the publisher’s account-deletion resource",
+                        icon = Icons.Filled.DeleteForever,
+                        onClick = {
+                            LinkNavigationHelper.openUrl(
+                                context = context,
+                                rawUrl = BuildConfig.LEGAL_DELETION_URL,
+                                useLinkRedirects = settings.infrastructure.useLinkRedirects,
+                                openBskyLinksInCaelum = settings.openBskyLinksInCaelum,
+                                onInternalRoute = onNavigate,
+                            )
+                        },
+                    )
+                }
                 SettingsListItem(
                     title = "Status Page",
                     subtitle = "status.bsky.app",
@@ -910,6 +928,7 @@ fun SupportScreen(
 ) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
+    val palette = LocalAlfPalette.current
     val settings by container.preferences.settingsFlow.collectAsState(initial = AppSettingsSnapshot())
 
     SettingsScaffold(
@@ -993,12 +1012,14 @@ fun SupportScreen(
 fun LegalPolicyScreen(
     title: String,
     summary: String,
+    details: List<String> = emptyList(),
     url: String,
     onBack: () -> Unit,
     onNavigate: (AppRoute) -> Unit,
 ) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
+    val palette = LocalAlfPalette.current
     val settings by container.preferences.settingsFlow.collectAsState(initial = AppSettingsSnapshot())
 
     SettingsScaffold(
@@ -1017,6 +1038,13 @@ fun LegalPolicyScreen(
                 body = summary,
                 icon = Icons.Filled.Policy,
             )
+            details.forEach { detail ->
+                Text(
+                    text = detail,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.contrast800.toComposeColor(),
+                )
+            }
             OutlinedButton(
                 onClick = {
                     LinkNavigationHelper.openUrl(

@@ -97,6 +97,9 @@ interface FeedCacheDao {
 
     @Query("DELETE FROM feed_cache WHERE scopeKey = :scopeKey")
     suspend fun clearScope(scopeKey: String)
+
+    @Query("DELETE FROM feed_cache WHERE scopeKey LIKE :scopePrefix")
+    suspend fun clearScopesForAccount(scopePrefix: String)
 }
 
 @Dao
@@ -127,6 +130,9 @@ interface BookmarkIndexDao {
 
     @Query("DELETE FROM bookmark_index WHERE scopeKey = :scopeKey")
     suspend fun clearScope(scopeKey: String)
+
+    @Query("DELETE FROM bookmark_index WHERE scopeKey LIKE :scopePrefix")
+    suspend fun clearScopesForAccount(scopePrefix: String)
 
     @Query("SELECT COUNT(*) FROM bookmark_index WHERE scopeKey = :scopeKey")
     suspend fun countForScope(scopeKey: String): Int

@@ -166,6 +166,8 @@ fun ComposerSheet(
     var isImporting by remember { mutableStateOf(initialSharedUris.isNotEmpty()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var pendingAction by remember { mutableStateOf<PendingDraftAction?>(null) }
+    var showUgcTermsDialog by remember { mutableStateOf(false) }
+    var ugcTermsChecked by remember { mutableStateOf(false) }
     val busy = isPublishing || isSaving || isImporting
 
     var emojiResults by remember { mutableStateOf<List<EmojiSearchResult>>(emptyList()) }
@@ -468,7 +470,14 @@ fun ComposerSheet(
                     }
                     Button(
                         enabled = !busy && (hasPost || quoteSubject != null) && !needsAlt && lengthAllowed,
-                        onClick = ::publish,
+                        onClick = {
+                            if (settings.ugcTermsAccepted) {
+                                publish()
+                            } else {
+                                ugcTermsChecked = false
+                                showUgcTermsDialog = true
+                            }
+                        },
                         modifier = Modifier.semantics { contentDescription = publishLabel },
                         colors = ButtonDefaults.buttonColors(
                             disabledContainerColor = palette.primary500.toComposeColor().copy(alpha = 0.45f),
@@ -484,6 +493,7 @@ fun ComposerSheet(
                             )
                         }
                     }
+
                 }
             },
             bottomBar = {
@@ -805,6 +815,51 @@ fun ComposerSheet(
             },
             confirmButton = {
                 TextButton(onClick = { showLanguages = false }) { Text(tr("Close")) }
+            },
+        )
+    }
+
+    if (showUgcTermsDialog) {
+        AlertDialog(
+            onDismissRequest = { showUgcTermsDialog = false },
+            title = { Text(tr("Before you publish")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        tr("Caelum is an independent client. Your post will be sent to the selected AT Protocol service, whose terms, community guidelines, moderation, and appeals process apply."),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        tr("Review the Bluesky terms and community guidelines from Settings → About before publishing."),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = ugcTermsChecked,
+                            onCheckedChange = { ugcTermsChecked = it },
+                        )
+                        Text(tr("I agree to follow the applicable service rules."))
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = ugcTermsChecked,
+                    onClick = {
+                        scope.launch {
+                            container.preferences.setUgcTermsAccepted(true)
+                            showUgcTermsDialog = false
+                            publish()
+                        }
+                    },
+                ) {
+                    Text(tr("Continue"))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUgcTermsDialog = false }) {
+                    Text(tr("Cancel"))
+                }
             },
         )
     }

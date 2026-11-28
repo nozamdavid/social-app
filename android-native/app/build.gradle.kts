@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -14,6 +15,36 @@ val pushGatewayDid = providers.gradleProperty("PUSH_GATEWAY_DID").orNull
     ?: ""
 val googleServicesSrc = providers.gradleProperty("CAELUM_GOOGLE_SERVICES_FILE").orNull
     ?: System.getenv("CAELUM_GOOGLE_SERVICES_FILE")
+val legalProperties = Properties().apply {
+    val legalFile = rootProject.file("legal.properties")
+    if (legalFile.isFile) legalFile.inputStream().use(::load)
+}
+fun legalValue(key: String): String = legalProperties.getProperty(key).orEmpty().trim()
+fun buildConfigString(value: String): String = "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+val hasLegalPublicationConfig = legalValue("publisher.name").isNotBlank() &&
+    legalValue("publisher.name") != "Your legal publisher name" &&
+    legalValue("publisher.privacy.contact").isNotBlank() &&
+    legalValue("publisher.support.contact").isNotBlank() &&
+    listOf(
+        "publisher.privacy.url",
+        "publisher.terms.url",
+        "publisher.deletion.url",
+        "publisher.support.url",
+    ).all { legalValue(it).startsWith("https://") }
+val releaseKeystorePath = providers.gradleProperty("CAELUM_RELEASE_KEYSTORE").orNull
+    ?: System.getenv("CAELUM_RELEASE_KEYSTORE")
+val releaseStorePassword = providers.gradleProperty("CAELUM_RELEASE_STORE_PASSWORD").orNull
+    ?: System.getenv("CAELUM_RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = providers.gradleProperty("CAELUM_RELEASE_KEY_ALIAS").orNull
+    ?: System.getenv("CAELUM_RELEASE_KEY_ALIAS")
+val releaseKeyPassword = providers.gradleProperty("CAELUM_RELEASE_KEY_PASSWORD").orNull
+    ?: System.getenv("CAELUM_RELEASE_KEY_PASSWORD")
+val allowDebugReleaseSigning = providers.gradleProperty("allowDebugReleaseSigning").orNull?.toBoolean() == true
+val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
+    file(releaseKeystorePath).isFile &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
 
 val localGoogleServices = file("google-services.json")
 if (!googleServicesSrc.isNullOrBlank() && file(googleServicesSrc).exists()) {
@@ -36,6 +67,13 @@ android {
         buildConfigField("String", "PUSH_GATEWAY_DID", "\"$pushGatewayDid\"")
         buildConfigField("String", "APP_VERSION_NAME", "\"$versionName\"")
         buildConfigField("String", "COMMIT_SHA", "\"44d0e5cd08\"")
+        buildConfigField("String", "LEGAL_PUBLISHER_NAME", buildConfigString(legalValue("publisher.name")))
+        buildConfigField("String", "LEGAL_PRIVACY_CONTACT", buildConfigString(legalValue("publisher.privacy.contact")))
+        buildConfigField("String", "LEGAL_SUPPORT_CONTACT", buildConfigString(legalValue("publisher.support.contact")))
+        buildConfigField("String", "LEGAL_PRIVACY_URL", buildConfigString(legalValue("publisher.privacy.url")))
+        buildConfigField("String", "LEGAL_TERMS_URL", buildConfigString(legalValue("publisher.terms.url")))
+        buildConfigField("String", "LEGAL_DELETION_URL", buildConfigString(legalValue("publisher.deletion.url")))
+        buildConfigField("String", "LEGAL_SUPPORT_URL", buildConfigString(legalValue("publisher.support.url")))
 
         if (sideBySide) {
             applicationIdSuffix = ".native"
@@ -55,6 +93,15 @@ android {
         }
     }
 
+    if (hasReleaseSigning) {
+        signingConfigs.create("caelumRelease") {
+            storeFile = file(checkNotNull(releaseKeystorePath))
+            storePassword = checkNotNull(releaseStorePassword)
+            keyAlias = checkNotNull(releaseKeyAlias)
+            keyPassword = checkNotNull(releaseKeyPassword)
+        }
+    }
+
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("debug")
@@ -62,7 +109,10 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            when {
+                hasReleaseSigning -> signingConfig = signingConfigs.getByName("caelumRelease")
+                allowDebugReleaseSigning -> signingConfig = signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -96,6 +146,27 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.isReturnDefaultValues = true
+    }
+}
+
+tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
+    doFirst {
+        if (!allowDebugReleaseSigning) {
+            if (!hasReleaseSigning) {
+                throw GradleException(
+                    "Production release signing is not configured. Set CAELUM_RELEASE_KEYSTORE, " +
+                        "CAELUM_RELEASE_STORE_PASSWORD, CAELUM_RELEASE_KEY_ALIAS, and " +
+                        "CAELUM_RELEASE_KEY_PASSWORD, or explicitly use -PallowDebugReleaseSigning=true " +
+                        "for a local-only artifact.",
+                )
+            }
+            if (!hasLegalPublicationConfig) {
+                throw GradleException(
+                    "Publisher legal configuration is missing. Copy android-native/legal.properties.example " +
+                        "to android-native/legal.properties and fill the publisher identity, contacts, and HTTPS URLs.",
+                )
+            }
+        }
     }
 }
 

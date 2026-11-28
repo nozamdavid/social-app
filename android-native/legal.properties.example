@@ -1,0 +1,9 @@
+# Copy this file to android-native/legal.properties for a publisher-configured build.
+# legal.properties is ignored and must not be committed.
+publisher.name=Your legal publisher name
+publisher.privacy.contact=privacy@example.com
+publisher.support.contact=support@example.com
+publisher.privacy.url=https://example.com/caelum/privacy
+publisher.terms.url=https://example.com/caelum/terms
+publisher.deletion.url=https://example.com/caelum/delete-account
+publisher.support.url=https://example.com/caelum/support

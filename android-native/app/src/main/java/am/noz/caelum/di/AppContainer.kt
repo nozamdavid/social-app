@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
@@ -115,6 +116,19 @@ class AppContainer(
 
     val videoPlayerPool = FeedVideoPlayerPool(context, okHttpClient)
     val altTextEngine = OnDeviceAltTextEngine(context)
+
+    /** Clears account-scoped client data after the service confirms account deletion. */
+    suspend fun clearLocalAccountData(did: String) = withContext(Dispatchers.IO) {
+        preferences.clearAccountData(did)
+        database.draftDao().clearForAccount(did)
+        database.searchHistoryDao().clear(did)
+        database.feedCacheDao().clearScopesForAccount("$did|%")
+        database.bookmarkIndexDao().clearScopesForAccount("$did|%")
+        val safeDid = did.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        context.filesDir.listFiles()
+            ?.filter { it.name.startsWith("bookmarks-snapshot-$safeDid") }
+            ?.forEach { it.delete() }
+    }
 
     private val _emojiEngine = MutableStateFlow<EmojiSearchEngine?>(null)
     val emojiEngine: StateFlow<EmojiSearchEngine?> = _emojiEngine.asStateFlow()

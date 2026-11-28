@@ -377,6 +377,7 @@ fun AccountSettingsScreen(
             email = sessionEmail,
             onDeleted = {
                 scope.launch {
+                    container.clearLocalAccountData(account.did)
                     container.sessionManager.removeAccount(account.did)
                 }
                 showDeleteDialog = false

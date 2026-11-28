@@ -26,6 +26,10 @@ cd android-native
 
 The Android project caps Gradle at two workers and disables parallel project execution in [`gradle.properties`](../../android-native/gradle.properties). This keeps release and benchmark builds from consuming all CPU cores on shared development servers.
 
+Production release signing is intentionally gated. Set `CAELUM_RELEASE_KEYSTORE`, `CAELUM_RELEASE_STORE_PASSWORD`, `CAELUM_RELEASE_KEY_ALIAS`, and `CAELUM_RELEASE_KEY_PASSWORD` for a Play upload-key build. `-PallowDebugReleaseSigning=true` is reserved for local development artifacts and must not be used for Play submission.
+
+Publisher legal identity and public legal URLs are read from the ignored `android-native/legal.properties` file. Copy [`legal.properties.example`](../../android-native/legal.properties.example), replace its values, and keep the populated file out of source control.
+
 ### Default Upgrade-Compatible Build (`am.noz.caelum`)
 
 By default, `:app` builds with the exact production package identity and SDK bounds of the React Native Caelum app so it installs directly as an in-place upgrade:

@@ -105,6 +105,7 @@ stats.json
 
 # Firebase (Android) Google services
 google-services.json
+android-native/legal.properties
 
 # Performance results (Flashlight)
 .perf/

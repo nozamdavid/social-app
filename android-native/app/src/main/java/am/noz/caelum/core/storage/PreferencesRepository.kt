@@ -75,6 +75,7 @@ data class AppSettingsSnapshot(
     val reducedMotion: Boolean = false,
     val subtitlesEnabled: Boolean = true,
     val playSoundChat: Boolean = true,
+    val ugcTermsAccepted: Boolean = false,
     val externalEmbedsAllowList: Map<String, Boolean> = emptyMap(),
     val interests: List<String> = emptyList(),
     val legacyRnMigrated: Boolean = false,
@@ -216,6 +217,10 @@ class PreferencesRepository(
         rnNotificationPrefs.edit().putBoolean("playSoundChat", enabled).commit()
     }
 
+    suspend fun setUgcTermsAccepted(accepted: Boolean) {
+        dataStore.edit { it[KEY_UGC_TERMS_ACCEPTED] = accepted }
+    }
+
     fun getDisabledPushReasons(did: String): Set<String> {
         val csv = rnNotificationPrefs.getString("disabledPushReasons:$did", "").orEmpty()
         return csv.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
@@ -228,6 +233,17 @@ class PreferencesRepository(
     }
 
     fun getPlaySoundChatImmediate(): Boolean = rnNotificationPrefs.getBoolean("playSoundChat", true)
+
+    /** Removes account-scoped local data after a successful remote account deletion. */
+    suspend fun clearAccountData(did: String) {
+        dataStore.edit { prefs ->
+            prefs.remove(stringPreferencesKey("saved_feeds_$did"))
+            prefs.remove(stringPreferencesKey("mod_settings_$did"))
+            prefs.remove(booleanPreferencesKey("hidden_posts_changed_$did"))
+            prefs.remove(interestsKey(did))
+        }
+        rnNotificationPrefs.edit().remove("disabledPushReasons:$did").apply()
+    }
 
     suspend fun getSavedFeeds(did: String): List<SavedFeedPref> {
         val raw = dataStore.data.first()[stringPreferencesKey("saved_feeds_$did")] ?: return emptyList()
@@ -420,6 +436,7 @@ class PreferencesRepository(
             reducedMotion = prefs[KEY_REDUCED_MOTION] ?: false,
             subtitlesEnabled = prefs[KEY_SUBTITLES_ENABLED] ?: true,
             playSoundChat = prefs[KEY_PLAY_SOUND_CHAT] ?: true,
+            ugcTermsAccepted = prefs[KEY_UGC_TERMS_ACCEPTED] ?: false,
             externalEmbedsAllowList = prefs[KEY_EXTERNAL_EMBEDS]?.let {
                 runCatching { AtProtoJson.decodeFromString<Map<String, Boolean>>(it) }.getOrNull()
             }.orEmpty(),
@@ -460,6 +477,7 @@ class PreferencesRepository(
         private val KEY_REDUCED_MOTION = booleanPreferencesKey("reduced_motion")
         private val KEY_SUBTITLES_ENABLED = booleanPreferencesKey("subtitles_enabled")
         private val KEY_PLAY_SOUND_CHAT = booleanPreferencesKey("play_sound_chat")
+        private val KEY_UGC_TERMS_ACCEPTED = booleanPreferencesKey("ugc_terms_accepted")
         private val KEY_EXTERNAL_EMBEDS = stringPreferencesKey("external_embeds_json")
         private val LEGACY_INTERESTS_JSON = stringPreferencesKey("interests_json")
         private fun interestsKey(did: String) = stringPreferencesKey("interests_json_$did")

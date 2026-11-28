@@ -1,6 +1,7 @@
 package am.noz.caelum.ui.settings
 
 import android.widget.Toast
+import am.noz.caelum.BuildConfig
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -154,16 +155,23 @@ fun SettingsRouterScreen(
             onNavigate = onNavigate,
         )
         AppRoute.PrivacyPolicy -> LegalPolicyScreen(
-            title = "Privacy Policy",
-            summary = "Review how Bluesky and Caelum handle account data, AT Protocol public records, and push notification tokens.",
-            url = "https://bsky.social/about/support/privacy-policy",
+            title = "Caelum Privacy Notice",
+            summary = "Caelum is an independent client. This notice covers Caelum’s local storage, account credentials, push registration, and requests sent to Bluesky or another AT Protocol service.",
+            details = listOf(
+                "Publisher: ${BuildConfig.LEGAL_PUBLISHER_NAME.ifBlank { "the Caelum publisher" }}. Privacy contact: ${BuildConfig.LEGAL_PRIVACY_CONTACT.ifBlank { "the publisher contact listed in the public policy" }}.",
+                "Caelum does not operate Bluesky’s PDS, AppView, relay, labeler, moderation, enforcement, or appeals systems. Those services process server-side account data and public records under their own policies.",
+                "Caelum stores session credentials in Android Keystore-backed encrypted storage. Local settings, drafts, search history, feed cache, bookmark indexes, and downloaded media remain on this device until removed or cleared.",
+                "When push notifications are enabled, Caelum sends an FCM registration token and the account/service identifiers needed for notification delivery to its configured push gateway. Caelum does not send your account password or private session token to the push gateway.",
+                "For privacy requests about Caelum, use the publisher contact listed in the public Caelum policy. For Bluesky account data, moderation, content, or appeals, use Bluesky’s support and policy channels.",
+            ),
+            url = BuildConfig.LEGAL_PRIVACY_URL.ifBlank { "https://bsky.social/about/support/privacy-policy" },
             onBack = onBack,
             onNavigate = onNavigate,
         )
         AppRoute.TermsOfService -> LegalPolicyScreen(
             title = "Terms of Service",
-            summary = "Review the Bluesky Social Terms of Service governing accounts hosted on bsky.social.",
-            url = "https://bsky.social/about/support/tos",
+            summary = "Review Caelum’s publisher terms and the service terms governing the account and content service you choose.",
+            url = BuildConfig.LEGAL_TERMS_URL.ifBlank { "https://bsky.social/about/support/tos" },
             onBack = onBack,
             onNavigate = onNavigate,
         )
