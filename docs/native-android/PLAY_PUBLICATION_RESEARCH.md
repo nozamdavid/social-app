@@ -3,6 +3,8 @@
 **Review date:** 2026-11-28  
 **Build reviewed:** `android-native`, package `am.noz.caelum.native` when built with `-PsideBySide=true`
 
+The local `android-native/legal.properties` file currently contains placeholders by design. Production release signing and publication configuration remain gated until the publisher replaces those values and supplies the upload keystore.
+
 This is a publication-readiness audit, not legal advice. The app is a third-party Bluesky/AT Protocol client. Caelum can explain that account hosting, platform moderation, policy enforcement, and most account data processing are performed by the selected PDS, AppView, labelers, and other AT Protocol services. That explanation does not remove Google Play obligations for an app that displays, creates, or links to user-generated content.
 
 ## Publication blockers
